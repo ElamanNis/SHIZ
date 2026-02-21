@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ШИIZ — твой карманный гремлин</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Unbounded:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+:root{
+  --bg:#0a0a0f;--bg2:#0f0f1a;--neon:#00ff88;--acid:#ff0080;--yellow:#ffee00;
+  --cyan:#00ffff;--orange:#ff6600;--purple:#aa00ff;
+  --text:#f0f0f0;--dim:#444;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;touch-action:none}
+
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,.015) 2px,rgba(0,255,136,.015) 4px);pointer-events:none;z-index:100}
+
+/* NOISE */
+body::after{content:'';position:fixed;inset:0;opacity:.04;pointer-events:none;z-index:99;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* LAYOUT */
+#app{display:flex;flex-direction:column;height:100vh;max-width:430px;margin:0 auto;position:relative;overflow:hidden}
+
+/* TOP BAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;
+  border-bottom:1px solid rgba(0,255,136,.15);background:rgba(10,10,15,.95);flex-shrink:0}
+.logo{font-family:'Unbounded',sans-serif;font-weight:900;font-size:1.4rem;
+  background:linear-gradient(90deg,var(--neon),var(--cyan),var(--acid));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.05em}
+.stats{display:flex;gap:10px}
+.stat{display:flex;flex-direction:column;align-items:center;font-size:.6rem;color:var(--dim)}
+.stat span{font-size:.85rem;font-family:'Unbounded',sans-serif;font-weight:700}
+.stat .val-vibe{color:var(--neon)}
+.stat .val-chaos{color:var(--acid)}
+.stat .val-day{color:var(--yellow)}
+
+/* ARENA */
+#arena{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse 80% 60% at 50% 70%,rgba(0,255,136,.04),transparent)}
+
+/* GROUND */
+.ground{position:absolute;bottom:0;left:0;right:0;height:80px;
+  background:linear-gradient(180deg,transparent,rgba(0,255,136,.06));
+  border-top:1px solid rgba(0,255,136,.12)}
+.ground-line{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent)}
+
+/* BG GRID */
+.grid-bg{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,255,136,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,.04) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none}
+
+/* PET CONTAINER */
+#pet-wrap{position:absolute;bottom:75px;left:50%;transform:translateX(-50%);
+  width:180px;height:200px;cursor:pointer;z-index:10}
+#pet-canvas{width:100%;height:100%}
+
+/* SPEECH BUBBLE */
+#bubble{position:absolute;bottom:290px;left:50%;transform:translateX(-50%);
+  background:rgba(10,10,20,.95);border:2px solid var(--neon);
+  padding:10px 16px;border-radius:12px 12px 12px 4px;
+  font-size:.85rem;color:var(--neon);max-width:260px;text-align:center;
+  line-height:1.4;opacity:0;transition:opacity .3s;pointer-events:none;
+  box-shadow:0 0 20px rgba(0,255,136,.2);z-index:20}
+#bubble::after{content:'';position:absolute;bottom:-8px;left:20px;
+  width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:8px solid var(--neon)}
+#bubble.show{opacity:1}
+
+/* STATUS BAR */
+#statusbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  display:flex;gap:6px;z-index:15}
+.mood-pill{font-family:'Unbounded',sans-serif;font-size:.6rem;font-weight:700;
+  padding:3px 10px;border-radius:20px;border:1px solid;letter-spacing:.05em;
+  transition:all .3s}
+
+/* ACTION BUTTONS */
+.actions{flex-shrink:0;padding:10px 12px;background:rgba(10,10,15,.95);
+  border-top:1px solid rgba(0,255,136,.12)}
+.actions-row{display:flex;gap:8px;margin-bottom:8px}
+.act-btn{flex:1;font-family:'Unbounded',sans-serif;font-size:.6rem;font-weight:700;
+  padding:10px 6px;border-radius:8px;border:1px solid;cursor:pointer;
+  background:transparent;letter-spacing:.05em;transition:all .15s;
+  display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text)}
+.act-btn:active{transform:scale(.93)}
+.act-icon{font-size:1.4rem}
+.btn-feed{border-color:var(--neon);color:var(--neon)}.btn-feed:active{background:rgba(0,255,136,.15)}
+.btn-trash{border-color:var(--acid);color:var(--acid)}.btn-trash:active{background:rgba(255,0,128,.15)}
+.btn-vibe{border-color:var(--yellow);color:var(--yellow)}.btn-vibe:active{background:rgba(255,238,0,.15)}
+.btn-chaos{border-color:var(--purple);color:var(--purple)}.btn-chaos:active{background:rgba(170,0,255,.15)}
+.act-btn2{flex:1;font-family:'Unbounded',sans-serif;font-size:.6rem;font-weight:700;
+  padding:8px 6px;border-radius:8px;border:1px solid;cursor:pointer;
+  background:transparent;letter-spacing:.05em;transition:all .15s;
+  display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text)}
+.act-btn2:active{transform:scale(.93)}
+.btn-vent{border-color:var(--orange);color:var(--orange)}.btn-vent:active{background:rgba(255,102,0,.15)}
+.btn-tap{border-color:var(--cyan);color:var(--cyan)}.btn-tap:active{background:rgba(0,255,255,.15)}
+.btn-tilt{border-color:#ff88ff;color:#ff88ff}.btn-tilt:active{background:rgba(255,136,255,.15)}
+.btn-vibecheck{border-color:var(--yellow);color:var(--yellow);flex:2}.btn-vibecheck:active{background:rgba(255,238,0,.15)}
+
+/* OVERLAYS */
+.overlay{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;
+  align-items:center;justify-content:center;background:rgba(5,5,10,.97);padding:20px}
+.overlay.show{display:flex}
+.ov-title{font-family:'Unbounded',sans-serif;font-weight:900;font-size:1.5rem;
+  text-align:center;margin-bottom:6px;line-height:1.2}
+.ov-sub{font-size:.8rem;color:var(--dim);text-align:center;margin-bottom:20px;line-height:1.5}
+
+/* VIBE CHECK */
+#ov-vibe .meme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:380px;margin-bottom:16px}
+.meme-card{background:rgba(20,20,30,.8);border:2px solid rgba(255,255,255,.1);
+  border-radius:10px;padding:12px 6px;text-align:center;cursor:pointer;transition:all .2s}
+.meme-card:active,.meme-card.sel{transform:scale(.95)}
+.meme-emoji{font-size:2rem;display:block;margin-bottom:4px}
+.meme-label{font-size:.58rem;font-family:'Unbounded',sans-serif;font-weight:700;letter-spacing:.05em}
+
+/* VENT GAME */
+#ov-vent{background:radial-gradient(ellipse at center,rgba(255,102,0,.15),rgba(5,5,10,.97))}
+#vent-visual{width:200px;height:200px;margin:0 auto 16px;position:relative;cursor:pointer}
+#vent-fire{font-size:6rem;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--fs,1));
+  filter:drop-shadow(0 0 calc(var(--fs,1)*10px) var(--orange));transition:transform .15s,filter .15s}
+.vent-meter{width:100%;max-width:300px;height:8px;background:rgba(255,255,255,.1);border-radius:4px;margin-bottom:12px;overflow:hidden}
+.vent-meter-fill{height:100%;background:linear-gradient(90deg,var(--yellow),var(--orange),var(--acid));border-radius:4px;transition:width .1s;width:0%}
+#vent-instruction{font-size:.8rem;color:var(--orange);text-align:center;margin-bottom:16px;line-height:1.5}
+
+/* TAP GAME */
+#ov-tap{background:radial-gradient(ellipse at center,rgba(0,255,255,.08),rgba(5,5,10,.97))}
+#tap-zone{width:280px;height:280px;position:relative;margin:0 auto 12px}
+.tap-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  border-radius:50%;border:2px solid;opacity:0;animation:ring-out 1s ease-out forwards}
+@keyframes ring-out{0%{width:0;height:0;opacity:.8}100%{width:240px;height:240px;opacity:0}}
+#tap-creature{font-size:5rem;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  cursor:pointer;transition:transform .1s;filter:drop-shadow(0 0 20px var(--cyan))}
+#tap-creature:active{transform:translate(-50%,-50%) scale(.85)}
+.tap-score{font-family:'Unbounded',sans-serif;font-weight:900;font-size:2.5rem;
+  color:var(--cyan);text-align:center;letter-spacing:.1em;text-shadow:0 0 20px var(--cyan)}
+#tap-instruction{font-size:.8rem;color:var(--cyan);text-align:center;margin-bottom:10px}
+
+/* TILT GAME */
+#ov-tilt{background:radial-gradient(ellipse at center,rgba(170,0,255,.1),rgba(5,5,10,.97))}
+#tilt-arena{width:300px;height:250px;border:1px solid rgba(170,0,255,.3);border-radius:12px;
+  position:relative;margin:0 auto 12px;overflow:hidden;background:rgba(20,0,40,.5)}
+#tilt-ball{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff88ff,var(--purple));
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  box-shadow:0 0 20px var(--purple);transition:left .08s,top .08s}
+.tilt-hole{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.9),rgba(170,0,255,.4));
+  border:2px solid var(--purple);position:absolute;
+  display:flex;align-items:center;justify-content:center;font-size:.7rem}
+#tilt-score{font-family:'Unbounded',sans-serif;font-weight:900;font-size:1.8rem;color:#ff88ff;text-align:center}
+#tilt-instruction{font-size:.75rem;color:#ff88ff;text-align:center;margin-bottom:10px;line-height:1.5}
+
+/* FIXER OVERLAY */
+#ov-fixer{background:rgba(5,5,10,.99)}
+.fixer-pet{font-size:5rem;text-align:center;margin-bottom:10px;animation:fixer-sway 2s ease-in-out infinite}
+@keyframes fixer-sway{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+.fixer-msg{font-family:'Unbounded',sans-serif;font-weight:700;font-size:1rem;
+  text-align:center;color:var(--acid);line-height:1.5;margin-bottom:8px;max-width:300px}
+.fixer-sub{font-size:.78rem;color:var(--dim);text-align:center;line-height:1.6;margin-bottom:20px;max-width:300px}
+.btn-fixer{font-family:'Unbounded',sans-serif;font-weight:900;font-size:.8rem;
+  padding:14px 28px;background:transparent;border:2px solid var(--acid);color:var(--acid);
+  border-radius:8px;cursor:pointer;letter-spacing:.1em;transition:all .2s;margin-bottom:10px;display:block;width:100%;max-width:300px}
+.btn-fixer:active{background:rgba(255,0,128,.15)}
+.btn-fixer-skip{font-size:.7rem;color:var(--dim);background:none;border:none;cursor:pointer;font-family:'Share Tech Mono',monospace;display:block;margin:0 auto}
+
+/* ITEM THROW ANIMATIONS */
+.throw-item{position:fixed;font-size:2rem;pointer-events:none;z-index:150;
+  animation:throw-fly .6s cubic-bezier(.2,.8,.4,1) forwards}
+@keyframes throw-fly{0%{transform:translateY(0) scale(1) rotate(0deg);opacity:1}
+  60%{transform:translateY(-80px) scale(1.3) rotate(180deg);opacity:1}
+  100%{transform:translateY(20px) scale(.5) rotate(360deg);opacity:0}}
+
+/* PARTICLE */
+.spark{position:fixed;pointer-events:none;z-index:151;font-size:1.2rem;
+  animation:spark-fly .8s ease-out forwards}
+@keyframes spark-fly{0%{transform:translate(0,0) scale(1);opacity:1}
+  100%{transform:translate(var(--sx),var(--sy)) scale(0);opacity:0}}
+
+/* XP BAR */
+.xp-wrap{padding:0 12px 6px;flex-shrink:0}
+.xp-label{display:flex;justify-content:space-between;font-size:.6rem;color:var(--dim);margin-bottom:3px}
+.xp-track{height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--neon),var(--cyan));border-radius:2px;transition:width .5s ease}
+
+/* DAY STREAK */
+.streak-row{display:flex;gap:4px;justify-content:center;padding:4px 0;flex-shrink:0}
+.streak-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);transition:all .3s}
+.streak-dot.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 6px var(--yellow)}
+
+/* NOTIFICATION BADGE */
+.notif{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;
+  background:var(--acid);font-size:.5rem;font-family:'Unbounded',sans-serif;font-weight:700;
+  display:flex;align-items:center;justify-content:center;color:#000;animation:notif-pulse 1.5s ease-in-out infinite}
+@keyframes notif-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,0,128,.4)}50%{box-shadow:0 0 0 6px rgba(255,0,128,0)}}
+
+.close-btn{background:none;border:1px solid rgba(255,255,255,.2);color:var(--dim);
+  font-family:'Share Tech Mono',monospace;font-size:.75rem;padding:8px 20px;
+  border-radius:6px;cursor:pointer;display:block;margin:8px auto 0}
+.close-btn:active{background:rgba(255,255,255,.05)}
+
+.combo-flash{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Unbounded',sans-serif;font-weight:900;font-size:2rem;
+  color:var(--yellow);text-shadow:0 0 30px var(--yellow);
+  pointer-events:none;z-index:300;animation:combo-pop .7s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes combo-pop{0%{transform:translate(-50%,-50%) scale(0);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo">ШИZ</div>
+    <div class="stats">
+      <div class="stat"><span class="val-vibe" id="stat-vibe">💚</span>вайб</div>
+      <div class="stat"><span class="val-chaos" id="stat-chaos">0</span>хаос</div>
+      <div class="stat"><span class="val-day" id="stat-day">1</span>день</div>
+    </div>
+  </div>
+
+  <!-- XP -->
+  <div class="xp-wrap">
+    <div class="xp-label"><span id="xp-label">XP 0/100</span><span id="level-label">LVL 1</span></div>
+    <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- STREAK -->
+  <div class="streak-row" id="streak-row"></div>
+
+  <!-- ARENA -->
+  <div id="arena">
+    <div class="grid-bg"></div>
+
+    <!-- Status pills -->
+    <div id="statusbar">
+      <div class="mood-pill" id="mood-pill" style="border-color:var(--neon);color:var(--neon)">НОРМ</div>
+    </div>
+
+    <!-- Pet -->
+    <div id="pet-wrap" onclick="petTap(event)">
+      <canvas id="pet-canvas" width="180" height="200"></canvas>
+    </div>
+
+    <!-- Speech bubble -->
+    <div id="bubble"></div>
+
+    <!-- Ground -->
+    <div class="ground"><div class="ground-line"></div></div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions">
+    <div class="actions-row">
+      <button class="act-btn btn-feed" onclick="action('feed',event)">
+        <span class="act-icon">⚡</span>ЗАРЯДИТЬ
+      </button>
+      <button class="act-btn btn-trash" onclick="action('trash',event)">
+        <span class="act-icon">🗑️</span>СЛИТЬ
+      </button>
+      <button class="act-btn btn-vibe" onclick="openVibeCheck()">
+        <span class="act-icon">🎯</span>ВАЙБ-ЧЕК
+      </button>
+      <button class="act-btn btn-chaos" onclick="action('chaos',event)">
+        <span class="act-icon">💀</span>ХАОС
+      </button>
+    </div>
+    <div class="actions-row">
+      <button class="act-btn2 btn-vent" onclick="openVent()">
+        <span class="act-icon">🔥</span>ОРИ
+      </button>
+      <button class="act-btn2 btn-tap" onclick="openTap()">
+        <span class="act-icon">👾</span>ТАПАЙ
+      </button>
+      <button class="act-btn2 btn-tilt" onclick="openTilt()">
+        <span class="act-icon">🌀</span>НАКЛОН
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ VIBE CHECK OVERLAY ═══ -->
+<div class="overlay" id="ov-vibe">
+  <div class="ov-title" style="color:var(--yellow)">VIBE CHECK 🎯</div>
+  <div class="ov-sub">Выбери мем который описывает твой день<br><span style="color:var(--acid)">ШИZ это почувствует</span></div>
+  <div class="meme-grid" id="meme-grid"></div>
+  <button class="close-btn" onclick="closeOverlay('ov-vibe')">← назад</button>
+</div>
+
+<!-- ═══ VENT OVERLAY ═══ -->
+<div class="overlay" id="ov-vent">
+  <div class="ov-title" style="color:var(--orange)">ОРИ В ПУСТОТУ 🔥</div>
+  <div class="ov-sub">Тапай как бешеный — разожги костёр<br><span style="font-size:.75rem;color:var(--dim)">чем сильнее тапаешь — тем больше огонь</span></div>
+  <div id="vent-visual">
+    <div id="vent-fire" style="--fs:0.5">🔥</div>
+  </div>
+  <div class="vent-meter"><div class="vent-meter-fill" id="vent-fill"></div></div>
+  <div id="vent-instruction">ТАПАЙ БЫСТРО ПО ОГНЮ</div>
+  <div id="vent-score" style="font-family:'Unbounded',sans-serif;font-size:1.5rem;color:var(--orange);text-align:center;margin-bottom:12px">0 🔥</div>
+  <button class="close-btn" onclick="closeVent()">← хватит</button>
+</div>
+
+<!-- ═══ TAP OVERLAY ═══ -->
+<div class="overlay" id="ov-tap">
+  <div class="ov-title" style="color:var(--cyan)">ГЛИТЧ-ТАПАЛКА 👾</div>
+  <div class="ov-sub">Уничтожь баги — тапай по существу</div>
+  <div id="tap-zone">
+    <div id="tap-creature" onclick="tapCreature(event)">👾</div>
+  </div>
+  <div id="tap-instruction">ТАП ПО СУЩЕСТВУ</div>
+  <div class="tap-score" id="tap-score">0</div>
+  <div style="font-size:.7rem;color:var(--dim);text-align:center;margin-top:4px">до конца: <span id="tap-timer">15</span>с</div>
+  <button class="close-btn" onclick="closeTap()">← хватит</button>
+</div>
+
+<!-- ═══ TILT OVERLAY ═══ -->
+<div class="overlay" id="ov-tilt">
+  <div class="ov-title" style="color:#ff88ff">МЯЧ В ДЫРКУ 🌀</div>
+  <div class="ov-sub">Наклоняй телефон — загони мяч в лунку</div>
+  <div id="tilt-arena">
+    <div id="tilt-ball"></div>
+  </div>
+  <div id="tilt-instruction">📱 НАКЛОНЯЙ ТЕЛЕФОН</div>
+  <div id="tilt-score" class="tap-score" style="color:#ff88ff">0</div>
+  <button class="close-btn" onclick="closeTilt()">← хватит</button>
+</div>
+
+<!-- ═══ FIXER OVERLAY ═══ -->
+<div class="overlay" id="ov-fixer">
+  <div class="fixer-pet" id="fixer-pet">😶</div>
+  <div class="fixer-msg">бро.<br>мы не вывозим.</div>
+  <div class="fixer-sub">ШИZ сидит на краю экрана уже 5 дней.<br>Я не психолог. Но знаю одного Фиксера.<br>Он не будет умничать. Просто поможет.</div>
+  <button class="btn-fixer" onclick="openFixer()">🔧 ВЫЗВАТЬ ФИКСЕРА</button>
+  <button class="btn-fixer-skip" onclick="closeOverlay('ov-fixer')">нет, я справлюсь</button>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+const S = {
+  vibe: 50,       // 0-100
+  chaos: 0,       // 0-100
+  xp: 0,
+  level: 1,
+  day: 1,
+  streak: 0,
+  vibeHistory: [], // last 7 days vibe type
+  petMood: 'idle', // idle, happy, angry, sad, chaos, flex, trash, cringe
+  lastVibeCheck: null,
+  tapScore: 0,
+  tapTimer: null,
+  tiltScore: 0,
+  tiltInterval: null,
+  ventScore: 0,
+  ventDecay: null,
+  tiltEnabled: false,
+  ballX: 50, ballY: 50, // percent
+  holes: [],
+  combo: 0,
+  comboTimer: null,
+};
+
+// ══════════════════════════════════════
+//  PET DRAWING
+// ══════════════════════════════════════
+const canvas = document.getElementById('pet-canvas');
+const ctx = canvas.getContext('2d');
+let frame = 0;
+let petAnim = 0; // bounce offset
+let petAnimTarget = 0;
+let eyeX = 0, eyeY = 0; // follow cursor/tap
+let blinkTimer = 0;
+let isBlinking = false;
+let currentEmotion = 'idle';
+let emotionTimer = 0;
+let shakeX = 0, shakeY = 0;
+
+const EMOTIONS = {
+  idle:   { body: '#1a1a2e', outline: '#00ff88', eyes: '#00ff88', pupil: '#000', smile: 'neutral', glow: '#00ff88' },
+  happy:  { body: '#0a2a0a', outline: '#00ff88', eyes: '#ffee00', pupil: '#000', smile: 'happy', glow: '#00ff88' },
+  sad:    { body: '#1a1a2e', outline: '#5555ff', eyes: '#5555ff', pupil: '#000', smile: 'sad', glow: '#5555ff' },
+  angry:  { body: '#2a0a0a', outline: '#ff0040', eyes: '#ff0040', pupil: '#000', smile: 'angry', glow: '#ff0040' },
+  chaos:  { body: '#1a0a2a', outline: '#aa00ff', eyes: '#ff0080', pupil: '#fff', smile: 'chaos', glow: '#aa00ff' },
+  flex:   { body: '#0a1a10', outline: '#ffee00', eyes: '#ffee00', pupil: '#000', smile: 'flex', glow: '#ffee00' },
+  trash:  { body: '#1a1a1a', outline: '#ff6600', eyes: '#ff6600', pupil: '#000', smile: 'trash', glow: '#ff6600' },
+  cringe: { body: '#1a0a1a', outline: '#ff88ff', eyes: '#ff88ff', pupil: '#000', smile: 'cringe', glow: '#ff88ff' },
+  broken: { body: '#0a0a0a', outline: '#333', eyes: '#333', pupil: '#000', smile: 'sad', glow: '#222' },
+};
+
+function drawPet() {
+  ctx.clearRect(0, 0, 180, 200);
+  frame++;
+  const e = EMOTIONS[currentEmotion] || EMOTIONS.idle;
+
+  // Animate
+  petAnim += (petAnimTarget - petAnim) * 0.15;
+  shakeX *= 0.85; shakeY *= 0.85;
+  const bounce = Math.sin(frame * 0.05) * 3 + petAnim;
+  const cx = 90 + shakeX, cy = 105 + bounce + shakeY;
+
+  blinkTimer++;
+  if (blinkTimer > 120 + Math.random() * 80) { isBlinking = true; blinkTimer = 0; }
+  if (isBlinking && blinkTimer > 8) isBlinking = false;
+
+  if (emotionTimer > 0) emotionTimer--;
+  else if (currentEmotion !== S.petMood) { currentEmotion = S.petMood; }
+
+  // GLOW
+  ctx.save();
+  const grd = ctx.createRadialGradient(cx, cy, 20, cx, cy, 70);
+  grd.addColorStop(0, e.glow + '33');
+  grd.addColorStop(1, 'transparent');
+  ctx.fillStyle = grd;
+  ctx.beginPath(); ctx.ellipse(cx, cy + 10, 65, 50, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.restore();
+
+  // SHADOW
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(cx, cy + 52, 38, 10, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.restore();
+
+  // BODY
+  ctx.save();
+  ctx.fillStyle = e.body;
+  ctx.strokeStyle = e.outline;
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = e.glow;
+  ctx.shadowBlur = 15;
+  // Main blob shape
+  ctx.beginPath();
+  ctx.moveTo(cx - 30, cy - 5);
+  ctx.bezierCurveTo(cx - 35, cy - 40, cx - 25, cy - 55, cx, cy - 58);
+  ctx.bezierCurveTo(cx + 25, cy - 55, cx + 35, cy - 40, cx + 30, cy - 5);
+  ctx.bezierCurveTo(cx + 38, cy + 15, cx + 28, cy + 48, cx, cy + 50);
+  ctx.bezierCurveTo(cx - 28, cy + 48, cx - 38, cy + 15, cx - 30, cy - 5);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // ACCESSORIES based on emotion
+  if (currentEmotion === 'flex') {
+    // sunglasses
+    ctx.save(); ctx.fillStyle = '#111'; ctx.strokeStyle = '#ffee00'; ctx.lineWidth = 2; ctx.shadowColor = '#ffee00'; ctx.shadowBlur = 10;
+    ctx.fillRect(cx - 28, cy - 38, 22, 12); ctx.strokeRect(cx - 28, cy - 38, 22, 12);
+    ctx.fillRect(cx + 6, cy - 38, 22, 12); ctx.strokeRect(cx + 6, cy - 38, 22, 12);
+    ctx.strokeStyle = '#ffee00'; ctx.beginPath(); ctx.moveTo(cx - 6, cy - 32); ctx.lineTo(cx + 6, cy - 32); ctx.stroke();
+    ctx.restore();
+  } else if (currentEmotion === 'trash') {
+    // fire on head
+    ctx.save(); ctx.font = '22px serif'; ctx.textAlign = 'center';
+    ctx.fillText('🔥', cx, cy - 60 + Math.sin(frame * .15) * 3);
+    ctx.restore();
+  } else if (currentEmotion === 'chaos') {
+    // spinning symbols
+    const syms = ['⚡','💀','✨'];
+    syms.forEach((s, i) => {
+      const a = (frame * 0.04) + i * (Math.PI * 2 / 3);
+      ctx.save(); ctx.font = '16px serif'; ctx.textAlign = 'center';
+      ctx.fillText(s, cx + Math.cos(a) * 48, cy + Math.sin(a) * 20 - 10);
+      ctx.restore();
+    });
+  } else if (currentEmotion === 'cringe') {
+    // sweat drop
+    ctx.save(); ctx.font = '16px serif'; ctx.textAlign = 'center';
+    ctx.fillText('💧', cx + 34, cy - 20);
+    ctx.restore();
+  }
+
+  // EYES
+  const ex1 = cx - 14, ex2 = cx + 14, ey = cy - 28;
+  const eyeH = isBlinking ? 2 : 12;
+  ctx.save();
+  ctx.fillStyle = e.eyes;
+  ctx.shadowColor = e.eyes; ctx.shadowBlur = 8;
+  if (!isBlinking) {
+    ctx.beginPath(); ctx.ellipse(ex1, ey, 7, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex2, ey, 7, 8, 0, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillRect(ex1 - 7, ey - 1, 14, 2);
+    ctx.fillRect(ex2 - 7, ey - 1, 14, 2);
+  }
+  ctx.restore();
+
+  // PUPILS (follow touch)
+  if (!isBlinking) {
+    ctx.save();
+    ctx.fillStyle = e.pupil === '#fff' ? '#fff' : '#000';
+    const px1 = ex1 + eyeX * 2, px2 = ex2 + eyeX * 2, py = ey + eyeY * 2;
+    ctx.beginPath(); ctx.ellipse(px1, py, 3, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(px2, py, 3, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // ANGRY BROWS
+  if (currentEmotion === 'angry') {
+    ctx.save(); ctx.strokeStyle = '#ff0040'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.shadowColor = '#ff0040'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.moveTo(ex1 - 8, ey - 14); ctx.lineTo(ex1 + 5, ey - 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ex2 + 8, ey - 14); ctx.lineTo(ex2 - 5, ey - 10); ctx.stroke();
+    ctx.restore();
+  }
+
+  // MOUTH
+  ctx.save(); ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.shadowBlur = 0;
+  const my = cy + 12;
+  ctx.strokeStyle = e.eyes;
+  ctx.beginPath();
+  switch (currentEmotion) {
+    case 'happy': ctx.arc(cx, my - 4, 10, 0.1 * Math.PI, 0.9 * Math.PI); break;
+    case 'sad': ctx.arc(cx, my + 8, 10, 1.1 * Math.PI, 1.9 * Math.PI); break;
+    case 'angry': ctx.moveTo(cx - 12, my + 2); ctx.lineTo(cx, my - 2); ctx.lineTo(cx + 12, my + 2); break;
+    case 'chaos': {
+      const ww = Math.sin(frame * .15) * 3;
+      ctx.moveTo(cx - 12, my + ww); ctx.lineTo(cx - 4, my - ww); ctx.lineTo(cx + 4, my + ww); ctx.lineTo(cx + 12, my - ww); break;
+    }
+    case 'flex': ctx.arc(cx, my - 6, 12, 0.05 * Math.PI, 0.95 * Math.PI); break;
+    case 'trash': ctx.moveTo(cx - 10, my); ctx.lineTo(cx + 10, my); break;
+    case 'cringe': ctx.arc(cx, my + 6, 10, 1.15 * Math.PI, 1.85 * Math.PI); break;
+    case 'broken': ctx.moveTo(cx - 8, my + 3); ctx.lineTo(cx - 2, my); ctx.lineTo(cx + 2, my + 3); ctx.lineTo(cx + 8, my); break;
+    default: ctx.moveTo(cx - 8, my); ctx.lineTo(cx + 8, my); break;
+  }
+  ctx.stroke(); ctx.restore();
+
+  // BLUSH if happy
+  if (currentEmotion === 'happy' || currentEmotion === 'flex') {
+    ctx.save(); ctx.fillStyle = 'rgba(255,100,100,.25)'; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.ellipse(ex1 - 8, ey + 10, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex2 + 8, ey + 10, 9, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(drawPet);
+}
+drawPet();
+
+// ══════════════════════════════════════
+//  INTERACTION - PET TAP
+// ══════════════════════════════════════
+function petTap(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX || e.touches?.[0]?.clientX || 0) - rect.left - 90;
+  const y = (e.clientY || e.touches?.[0]?.clientY || 0) - rect.top - 105;
+  eyeX = Math.max(-3, Math.min(3, x / 30));
+  eyeY = Math.max(-3, Math.min(3, y / 30));
+
+  shakeX = (Math.random() - 0.5) * 12;
+  shakeY = (Math.random() - 0.5) * 6;
+  petAnimTarget = -15;
+  setTimeout(() => petAnimTarget = 0, 300);
+
+  S.combo++;
+  clearTimeout(S.comboTimer);
+  S.comboTimer = setTimeout(() => S.combo = 0, 1500);
+
+  if (S.combo >= 5) showCombo(S.combo);
+
+  gainXP(3);
+  const msgs = {
+    idle:   ['а?','чё надо','не мешай','ок','🫠','смотрю тебя','👁'],
+    happy:  ['ФЛЕКС 💅','топ топ топ','ты лучший','вайб++','ГОООУ 🚀'],
+    angry:  ['НЕ ТРОГАЙ','АААА','уйди','злость уровень 100','💢'],
+    sad:    ['...','мне и так плохо','стоп','не надо','🥀'],
+    chaos:  ['ХАААОС','СЛОМАЙ ВСЁ','глитч!','💀💀💀','КРАШ'],
+    flex:   ['ФЛЕКСИМ 😎','TOP G','ЭНЕРДЖИ','💫 шиков'],
+    broken: ['...','помоги','я устал',''],
+  };
+  const pool = msgs[S.petMood] || msgs.idle;
+  showBubble(pool[Math.floor(Math.random() * pool.length)]);
+
+  spawnSparks(e.clientX || window.innerWidth/2, e.clientY || window.innerHeight/2, EMOTIONS[currentEmotion]?.glow || '#00ff88');
+}
+
+canvas.addEventListener('touchstart', petTap, { passive: true });
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  eyeX = Math.max(-3, Math.min(3, (e.clientX - rect.left - 90) / 30));
+  eyeY = Math.max(-3, Math.min(3, (e.clientY - rect.top - 105) / 30));
+});
+
+// ══════════════════════════════════════
+//  ACTIONS
+// ══════════════════════════════════════
+function action(type, ev) {
+  const x = ev?.clientX || window.innerWidth / 2;
+  const y = ev?.clientY || window.innerHeight / 2;
+
+  switch (type) {
+    case 'feed':
+      throwItem('⚡', x, y);
+      S.vibe = Math.min(100, S.vibe + 12);
+      S.chaos = Math.max(0, S.chaos - 5);
+      setPetMood('happy');
+      showBubble('ЗАРЯЖЕН 💚 вайб +12');
+      gainXP(8);
+      updateStats();
+      break;
+    case 'trash':
+      throwItem(['🗑️','💩','🧻','☠️'][Math.floor(Math.random()*4)], x, y);
+      S.chaos = Math.min(100, S.chaos + 15);
+      S.vibe = Math.max(0, S.vibe - 8);
+      setPetMood('trash');
+      showBubble(['МУСОР ПРИНЯТ 🗑️','ГРЯЗЬ = СИЛА','слив токсинов...','бро это хаос 💀'][Math.floor(Math.random()*4)]);
+      gainXP(5);
+      updateStats();
+      break;
+    case 'chaos':
+      throwItem(['💀','⚡','🌀','✨'][Math.floor(Math.random()*4)], x, y);
+      S.chaos = Math.min(100, S.chaos + 25);
+      setPetMood('chaos');
+      shakeX = 20; shakeY = 15;
+      showBubble('ХААААОООС 💀⚡💀');
+      gainXP(6);
+      updateStats();
+      break;
+  }
+}
+
+// ══════════════════════════════════════
+//  PET MOOD
+// ══════════════════════════════════════
+function setPetMood(mood, duration = 180) {
+  S.petMood = mood;
+  currentEmotion = mood;
+  emotionTimer = duration;
+
+  // Update vibe pill
+  const pill = document.getElementById('mood-pill');
+  const pillData = {
+    idle:   { text: 'НОРМ', col: '#00ff88' },
+    happy:  { text: 'ФЛЕКС 💅', col: '#ffee00' },
+    sad:    { text: 'КРИНЖ 🥀', col: '#5555ff' },
+    angry:  { text: 'АГРИТ 🔥', col: '#ff0040' },
+    chaos:  { text: 'ХАОС 💀', col: '#aa00ff' },
+    flex:   { text: 'ТОП 😎', col: '#ffee00' },
+    trash:  { text: 'МУСОР 🗑️', col: '#ff6600' },
+    cringe: { text: 'КРИНЖ 💧', col: '#ff88ff' },
+    broken: { text: '...', col: '#444' },
+  };
+  const d = pillData[mood] || pillData.idle;
+  pill.textContent = d.text;
+  pill.style.borderColor = d.col;
+  pill.style.color = d.col;
+  pill.style.boxShadow = `0 0 10px ${d.col}44`;
+
+  setTimeout(() => {
+    if (S.petMood === mood) S.petMood = 'idle';
+    pill.textContent = 'НОРМ';
+    pill.style.borderColor = '#00ff88';
+    pill.style.color = '#00ff88';
+    pill.style.boxShadow = '';
+  }, duration * 16);
+}
+
+// ══════════════════════════════════════
+//  VIBE CHECK
+// ══════════════════════════════════════
+const MEMES = [
+  { emoji: '💀', label: 'ТРУП', type: 'dead', vibe: -20, petMood: 'sad', msg: 'ШИZ стал сгустком тьмы 🌑' },
+  { emoji: '😤', label: 'БЕСИТ', type: 'angry', vibe: -10, petMood: 'angry', msg: 'АГРИТ. ПОНИМАЮ. 🔥' },
+  { emoji: '🌧️', label: 'КРИНЖ', type: 'sad', vibe: -8, petMood: 'cringe', msg: 'неловко... 💧' },
+  { emoji: '😐', label: 'НОРМ', type: 'neutral', vibe: 0, petMood: 'idle', msg: 'серединка... ладно' },
+  { emoji: '😏', label: 'СОЙДЁТ', type: 'ok', vibe: 8, petMood: 'idle', msg: 'могло быть хуже 👌' },
+  { emoji: '🚀', label: 'ТОПЧИК', type: 'good', vibe: 15, petMood: 'happy', msg: 'ГОООУ 🚀 вайб растёт!' },
+  { emoji: '🔥', label: 'ОГОНЬ', type: 'fire', vibe: 20, petMood: 'flex', msg: 'ТОП ТОП ТОП 💅' },
+  { emoji: '🫠', label: 'ПЛАВЛЮСЬ', type: 'melt', vibe: -5, petMood: 'cringe', msg: 'бро ты норм?' },
+  { emoji: '⚡', label: 'ЗАРЯЖЕН', type: 'hyped', vibe: 18, petMood: 'flex', msg: 'ЭНЕРДЖИ++ ⚡' },
+];
+
+function openVibeCheck() {
+  const grid = document.getElementById('meme-grid');
+  grid.innerHTML = MEMES.map((m, i) => `
+    <div class="meme-card" onclick="selectMeme(${i})" id="mc${i}">
+      <span class="meme-emoji">${m.emoji}</span>
+      <span class="meme-label" style="color:var(--yellow)">${m.label}</span>
+    </div>
+  `).join('');
+  document.getElementById('ov-vibe').classList.add('show');
+}
+
+function selectMeme(i) {
+  document.querySelectorAll('.meme-card').forEach(c => c.classList.remove('sel'));
+  document.getElementById('mc' + i).classList.add('sel');
+  const m = MEMES[i];
+  document.getElementById('mc' + i).style.borderColor = m.vibe > 0 ? 'var(--neon)' : m.vibe < 0 ? 'var(--acid)' : 'var(--yellow)';
+
+  setTimeout(() => {
+    closeOverlay('ov-vibe');
+    S.vibe = Math.max(0, Math.min(100, S.vibe + m.vibe));
+    S.lastVibeCheck = Date.now();
+    S.streak++;
+    S.vibeHistory.push(m.type);
+    if (S.vibeHistory.length > 7) S.vibeHistory.shift();
+    setPetMood(m.petMood);
+    showBubble(m.msg);
+    gainXP(20);
+    updateStats();
+    updateStreak();
+    checkFixer();
+    spawnSparks(window.innerWidth / 2, window.innerHeight / 2, m.vibe > 0 ? '#00ff88' : '#ff0040');
+  }, 400);
+}
+
+// ══════════════════════════════════════
+//  VENT GAME (tap to grow fire — hidden deep breathing effect)
+// ══════════════════════════════════════
+let ventTapCount = 0, ventDecayInterval = null;
+
+function openVent() {
+  ventTapCount = 0;
+  S.ventScore = 0;
+  updateVentFire(0);
+  document.getElementById('vent-score').textContent = '0 🔥';
+  document.getElementById('ov-vent').classList.add('show');
+
+  clearInterval(ventDecayInterval);
+  ventDecayInterval = setInterval(() => {
+    ventTapCount = Math.max(0, ventTapCount - 2);
+    updateVentFire(ventTapCount);
+  }, 200);
+}
+
+document.getElementById('vent-fire').addEventListener('click', onVentTap);
+document.getElementById('vent-fire').addEventListener('touchstart', onVentTap, { passive: true });
+
+function onVentTap(e) {
+  e.stopPropagation();
+  ventTapCount = Math.min(100, ventTapCount + 5);
+  S.ventScore++;
+  document.getElementById('vent-score').textContent = S.ventScore + ' 🔥';
+  updateVentFire(ventTapCount);
+  spawnSparks(
+    e.clientX || e.touches?.[0]?.clientX || window.innerWidth/2,
+    e.clientY || e.touches?.[0]?.clientY || window.innerHeight/2,
+    '#ff6600'
+  );
+}
+
+function updateVentFire(v) {
+  const pct = v / 100;
+  const scale = 0.4 + pct * 1.8;
+  const el = document.getElementById('vent-fire');
+  el.style.setProperty('--fs', scale);
+  const emojis = ['🪨','🔥','🔥','🔥🔥','🌋','💥🔥💥'];
+  el.textContent = emojis[Math.min(5, Math.floor(pct * 5))];
+  document.getElementById('vent-fill').style.width = v + '%';
+}
+
+function closeVent() {
+  clearInterval(ventDecayInterval);
+  closeOverlay('ov-vent');
+  if (S.ventScore > 10) {
+    gainXP(S.ventScore);
+    S.vibe = Math.min(100, S.vibe + 10);
+    S.chaos = Math.max(0, S.chaos - 20);
+    setPetMood('happy');
+    showBubble('СЛИЛ АГРЕССИЮ 🔥 вайб вернулся');
+    updateStats();
+  }
+}
+
+// ══════════════════════════════════════
+//  TAP GAME (ASMR tapping = focus & calm)
+// ══════════════════════════════════════
+let tapInterval = null;
+const TAP_CREATURES = ['👾','🤖','👻','🐙','🦑','💀','🧠','🫀'];
+let tapCreatureIndex = 0;
+
+function openTap() {
+  S.tapScore = 0;
+  document.getElementById('tap-score').textContent = '0';
+  document.getElementById('tap-timer').textContent = '15';
+  tapCreatureIndex = Math.floor(Math.random() * TAP_CREATURES.length);
+  document.getElementById('tap-creature').textContent = TAP_CREATURES[tapCreatureIndex];
+  document.getElementById('ov-tap').classList.add('show');
+
+  let timeLeft = 15;
+  clearInterval(tapInterval);
+  tapInterval = setInterval(() => {
+    timeLeft--;
+    document.getElementById('tap-timer').textContent = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(tapInterval);
+      endTap();
+    }
+  }, 1000);
+}
+
+function tapCreature(e) {
+  S.tapScore++;
+  document.getElementById('tap-score').textContent = S.tapScore;
+  // Move creature randomly
+  const zone = document.getElementById('tap-zone');
+  const zr = zone.getBoundingClientRect();
+  const nx = 20 + Math.random() * 60; // percent
+  const ny = 20 + Math.random() * 60;
+  const creature = document.getElementById('tap-creature');
+  creature.style.left = nx + '%';
+  creature.style.top = ny + '%';
+  creature.style.transform = `translate(-50%,-50%) scale(${0.8 + Math.random() * 0.4})`;
+  // Ring effect
+  spawnRing(e.clientX, e.clientY);
+  spawnSparks(e.clientX, e.clientY, '#00ffff');
+  gainXP(2);
+  // Change creature every 5 taps
+  if (S.tapScore % 5 === 0) {
+    tapCreatureIndex = (tapCreatureIndex + 1) % TAP_CREATURES.length;
+    creature.textContent = TAP_CREATURES[tapCreatureIndex];
+  }
+}
+
+function spawnRing(x, y) {
+  const r = document.createElement('div');
+  r.className = 'tap-ring';
+  r.style.cssText = `position:fixed;left:${x}px;top:${y}px;border-color:var(--cyan);z-index:300`;
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 1000);
+}
+
+function endTap() {
+  closeOverlay('ov-tap');
+  const msg = S.tapScore > 30 ? 'СУМАСШЕДШИЙ ТАПЕР 🤯 +XP' : S.tapScore > 15 ? 'НЕПЛОХО! тапнул ' + S.tapScore : 'тапнул ' + S.tapScore;
+  gainXP(S.tapScore * 2);
+  S.vibe = Math.min(100, S.vibe + 5);
+  setPetMood(S.tapScore > 25 ? 'flex' : 'happy');
+  showBubble(msg);
+  updateStats();
+}
+
+function closeTap() {
+  clearInterval(tapInterval);
+  closeOverlay('ov-tap');
+}
+
+// ══════════════════════════════════════
+//  TILT GAME (gyroscope = grounding technique)
+// ══════════════════════════════════════
+let ballVX = 0, ballVY = 0;
+const TILT_HOLES = [
+  { x: 15, y: 20, emoji: '⭐' },
+  { x: 75, y: 15, emoji: '💎' },
+  { x: 20, y: 70, emoji: '🔥' },
+  { x: 80, y: 65, emoji: '⚡' },
+  { x: 50, y: 45, emoji: '💀' },
+];
+let activeTiltHoles = [];
+
+function openTilt() {
+  S.tiltScore = 0;
+  document.getElementById('tilt-score').textContent = '0';
+  S.ballX = 50; S.ballY = 50;
+  ballVX = 0; ballVY = 0;
+  activeTiltHoles = [...TILT_HOLES];
+  renderTiltHoles();
+  document.getElementById('ov-tilt').classList.add('show');
+
+  // Request device motion
+  if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+    DeviceMotionEvent.requestPermission().then(r => {
+      if (r === 'granted') startGyro();
+    });
+  } else {
+    startGyro();
+  }
+
+  // Fallback: mouse control
+  document.getElementById('tilt-arena').addEventListener('mousemove', tiltMouseMove);
+
+  clearInterval(S.tiltInterval);
+  S.tiltInterval = setInterval(updateTiltBall, 50);
+}
+
+function tiltMouseMove(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) / rect.width * 100;
+  const cy = (e.clientY - rect.top) / rect.height * 100;
+  ballVX += (cx - S.ballX) * 0.08;
+  ballVY += (cy - S.ballY) * 0.08;
+}
+
+function startGyro() {
+  window.addEventListener('devicemotion', (e) => {
+    if (!document.getElementById('ov-tilt').classList.contains('show')) return;
+    const ax = e.accelerationIncludingGravity?.x || 0;
+    const ay = e.accelerationIncludingGravity?.y || 0;
+    ballVX += ax * 0.4;
+    ballVY -= ay * 0.4;
+  });
+}
+
+function updateTiltBall() {
+  ballVX *= 0.85; ballVY *= 0.85;
+  S.ballX = Math.max(3, Math.min(97, S.ballX + ballVX));
+  S.ballY = Math.max(3, Math.min(97, S.ballY + ballVY));
+  const ball = document.getElementById('tilt-ball');
+  if (!ball) return;
+  ball.style.left = S.ballX + '%';
+  ball.style.top = S.ballY + '%';
+
+  // Check hole collision
+  activeTiltHoles.forEach((h, i) => {
+    const dx = S.ballX - h.x, dy = S.ballY - h.y;
+    if (Math.sqrt(dx*dx + dy*dy) < 8) {
+      S.tiltScore++;
+      document.getElementById('tilt-score').textContent = S.tiltScore;
+      activeTiltHoles.splice(i, 1);
+      renderTiltHoles();
+      S.ballX = 50; S.ballY = 50; ballVX = 0; ballVY = 0;
+      gainXP(15);
+      spawnSparks(window.innerWidth/2, window.innerHeight/2, '#ff88ff');
+      if (activeTiltHoles.length === 0) {
+        activeTiltHoles = [...TILT_HOLES];
+        renderTiltHoles();
+        S.tiltScore += 5;
+        document.getElementById('tilt-score').textContent = S.tiltScore;
+      }
+    }
+  });
+}
+
+function renderTiltHoles() {
+  const arena = document.getElementById('tilt-arena');
+  arena.querySelectorAll('.tilt-hole').forEach(h => h.remove());
+  activeTiltHoles.forEach(h => {
+    const el = document.createElement('div');
+    el.className = 'tilt-hole';
+    el.style.left = h.x + '%'; el.style.top = h.y + '%';
+    el.style.transform = 'translate(-50%,-50%)';
+    el.textContent = h.emoji;
+    arena.appendChild(el);
+  });
+}
+
+function closeTilt() {
+  clearInterval(S.tiltInterval);
+  document.getElementById('tilt-arena').removeEventListener('mousemove', tiltMouseMove);
+  closeOverlay('ov-tilt');
+  if (S.tiltScore > 0) {
+    gainXP(S.tiltScore * 5);
+    S.vibe = Math.min(100, S.vibe + 8);
+    setPetMood('flex');
+    showBubble('БАЛАНС НАЙДЕН 🌀 вайб +8');
+    updateStats();
+  }
+}
+
+// ══════════════════════════════════════
+//  FIXER PROTOCOL
+// ══════════════════════════════════════
+function checkFixer() {
+  const recent = S.vibeHistory.slice(-5);
+  const badTypes = new Set(['dead','angry','sad','melt']);
+  const badCount = recent.filter(t => badTypes.has(t)).length;
+  if (badCount >= 4) {
+    setTimeout(() => {
+      setPetMood('broken');
+      showBubble('бро... нам надо поговорить 💔');
+      setTimeout(() => document.getElementById('ov-fixer').classList.add('show'), 2000);
+    }, 1500);
+  }
+}
+
+function openFixer() {
+  closeOverlay('ov-fixer');
+  window.open('https://t.me/', '_blank'); // replace with real link
+  showBubble('Фиксер уже едет 🔧 ты не один');
+  setPetMood('happy');
+  gainXP(50);
+  updateStats();
+}
+
+// ══════════════════════════════════════
+//  XP & LEVELS
+// ══════════════════════════════════════
+function gainXP(amount) {
+  S.xp += amount;
+  const needed = S.level * 100;
+  while (S.xp >= needed) {
+    S.xp -= needed;
+    S.level++;
+    showBubble('LEVEL UP! 🌟 ты теперь LVL ' + S.level);
+    setPetMood('flex');
+    spawnSparks(window.innerWidth/2, window.innerHeight/2, '#ffee00');
+  }
+  const pct = (S.xp / (S.level * 100)) * 100;
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('xp-label').textContent = 'XP ' + S.xp + '/' + (S.level * 100);
+  document.getElementById('level-label').textContent = 'LVL ' + S.level;
+}
+
+// ══════════════════════════════════════
+//  STATS UPDATE
+// ══════════════════════════════════════
+function updateStats() {
+  const vibeEmoji = S.vibe > 70 ? '💚' : S.vibe > 40 ? '💛' : S.vibe > 20 ? '🧡' : '🔴';
+  document.getElementById('stat-vibe').textContent = vibeEmoji;
+  document.getElementById('stat-chaos').textContent = S.chaos;
+  document.getElementById('stat-day').textContent = S.day;
+
+  // Auto-adjust pet mood based on vibe
+  if (emotionTimer <= 0) {
+    if (S.vibe > 70) setPetMood('flex', 60);
+    else if (S.vibe < 15) setPetMood('sad', 60);
+    else if (S.chaos > 70) setPetMood('chaos', 60);
+    else setPetMood('idle', 60);
+  }
+}
+
+function updateStreak() {
+  const row = document.getElementById('streak-row');
+  row.innerHTML = Array.from({ length: 7 }, (_, i) =>
+    `<div class="streak-dot ${i < S.streak ? 'on' : ''}"></div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════
+//  PARTICLES
+// ══════════════════════════════════════
+function spawnSparks(x, y, color) {
+  const symbols = ['✦','·','◆','★','+'];
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.className = 'spark';
+    p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    p.style.color = color;
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    p.style.setProperty('--sx', (Math.random() - 0.5) * 80 + 'px');
+    p.style.setProperty('--sy', (Math.random() * -80 - 20) + 'px');
+    p.style.animationDelay = Math.random() * 0.3 + 's';
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1000);
+  }
+}
+
+function throwItem(emoji, x, y) {
+  const el = document.createElement('div');
+  el.className = 'throw-item';
+  el.textContent = emoji;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+  spawnSparks(x, y, '#ffffff');
+}
+
+function showCombo(n) {
+  const el = document.createElement('div');
+  el.className = 'combo-flash';
+  el.textContent = 'x' + n + ' КОМБО! 💥';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+// ══════════════════════════════════════
+//  SPEECH BUBBLE
+// ══════════════════════════════════════
+let bubbleTimer = null;
+function showBubble(text, duration = 2500) {
+  if (!text) return;
+  const b = document.getElementById('bubble');
+  b.textContent = text;
+  b.classList.add('show');
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => b.classList.remove('show'), duration);
+}
+
+// ══════════════════════════════════════
+//  OVERLAYS
+// ══════════════════════════════════════
+function closeOverlay(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// ══════════════════════════════════════
+//  RANDOM PET BEHAVIOR
+// ══════════════════════════════════════
+const idleMsgs = [
+  'скучаю 😐','тапни меня уже','смотрю аниме',
+  'вайб где?','слышишь меня??','...','пинг?',
+  'дай поесть','хочу хаоса','зарядка нужна',
+  'проверь телефон','тут кто-нибудь есть?',
+  '5 лет жду тебя','..zsz..','ПРИВЕТ','ойой'
+];
+setInterval(() => {
+  if (Math.random() < 0.3 && !document.querySelector('.overlay.show')) {
+    const msg = idleMsgs[Math.floor(Math.random() * idleMsgs.length)];
+    showBubble(msg, 2000);
+  }
+}, 4000);
+
+// Random fidget
+setInterval(() => {
+  if (!document.querySelector('.overlay.show')) {
+    petAnimTarget = -8;
+    setTimeout(() => petAnimTarget = 0, 200);
+  }
+}, 3000 + Math.random() * 5000);
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+updateStreak();
+updateStats();
+setTimeout(() => showBubble('ЙОУ. я ШИZ. твой вайб = моя еда 😤', 3500), 800);
+</script>
+</body>
+</html>
